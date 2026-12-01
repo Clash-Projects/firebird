@@ -882,6 +882,34 @@ class FeaturesStore {
     }
   }
 
+  async applyAndSaveEarProfile(name: string, gainsDb: readonly number[]): Promise<void> {
+    const cleanName = name.trim().slice(0, 32) || 'My Ear Profile';
+    const normalized = this.eqBands.map((_, idx) => {
+      const rawGain = gainsDb[idx] ?? 0;
+      return Math.max(-8, Math.min(8, Math.round(rawGain * 10) / 10));
+    });
+
+    this.eqEnabled = true;
+    this.eqBands = normalized;
+    this.eqPreset = cleanName;
+
+    if (!isTauriRuntime()) {
+      const others = this.userPresets.filter((p) => p.name.toLowerCase() !== cleanName.toLowerCase());
+      this.userPresets = [{ name: cleanName, gainsDb: normalized }, ...others].slice(0, MAX_USER_PRESETS);
+      return;
+    }
+
+    try {
+      await invoke('eq_set_enabled', { enabled: true });
+      await Promise.all(
+        normalized.map((gainDb, bandIndex) => invoke('eq_set_band_gain', { bandIndex, gainDb })),
+      );
+      this.applyEqState(await invoke<BackendEqState>('eq_save_user_preset', { name: cleanName }));
+    } catch (err) {
+      throw new Error(errorText(err));
+    }
+  }
+
   deleteUserPreset(name: string) {
     this.userPresets = this.userPresets.filter((p) => p.name !== name);
     void ipcInvoke<BackendEqState>('eq_delete_user_preset', { name }).then(

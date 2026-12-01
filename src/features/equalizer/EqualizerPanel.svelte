@@ -10,6 +10,7 @@
   import WaveHaze from '$src/ui/theme/WaveHaze.svelte';
   import WaveIcon from '$src/ui/theme/WaveIcon.svelte';
   import AutoEqSection from './AutoEqSection.svelte';
+  import EarCalibrationWizard from './EarCalibrationWizard.svelte';
   import EqPresets from './EqPresets.svelte';
   import { autoEqDb, logFrequencies, logX, sliderDb } from './eqResponse';
 
@@ -30,6 +31,7 @@
 
   const MAX_DB = 8;
 
+  let activeTab = $state<'eq' | 'calibration'>('eq');
   let isProcessing = $derived(featuresStore.eqEnabled);
 
   let statusSubtitle = $derived.by(() => {
@@ -119,8 +121,33 @@
     {/if}
   </div>
 
+  <!-- Mode Switcher -->
+  <div class="flex shrink-0 gap-1.5 border-b border-[var(--lw-divider)] px-4 py-2">
+    <button
+      type="button"
+      onclick={() => (activeTab = 'eq')}
+      class="flex-1 cursor-pointer rounded-[8px] px-2.5 py-1.5 text-[12px] font-semibold transition-colors {activeTab === 'eq'
+        ? 'bg-[var(--lw-accent)] text-[var(--lw-on-accent)]'
+        : 'text-[var(--lw-text-secondary)] hover:bg-[var(--lw-wash-hover)] hover:text-[var(--lw-text-primary)]'}"
+    >
+      15-Band EQ
+    </button>
+    <button
+      type="button"
+      onclick={() => (activeTab = 'calibration')}
+      class="flex-1 cursor-pointer rounded-[8px] px-2.5 py-1.5 text-[12px] font-semibold transition-colors {activeTab === 'calibration'
+        ? 'bg-[var(--lw-accent)] text-[var(--lw-on-accent)]'
+        : 'text-[var(--lw-text-secondary)] hover:bg-[var(--lw-wash-hover)] hover:text-[var(--lw-text-primary)]'}"
+    >
+      Ear Calibration
+    </button>
+  </div>
+
   <!-- Body -->
   <div use:waveSmoothScroll class="lw-scroll flex-1 space-y-4 px-4 py-4">
+    {#if activeTab === 'calibration'}
+      <EarCalibrationWizard onApplied={() => (activeTab = 'eq')} />
+    {:else}
     <!-- Response graph -->
     <div
       class="rounded-[12px] border border-[var(--lw-outline-soft)] bg-[var(--lw-surface)] px-3 pt-2.5 pb-2 transition-opacity {isProcessing
@@ -292,5 +319,6 @@
         </p>
       </div>
     </section>
+    {/if}
   </div>
 </WaveHaze>
